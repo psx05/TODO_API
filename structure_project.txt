@@ -1,0 +1,6 @@
+├── app.py                 # Flask сервер
+├── database.py            # Работа с PostgreSQL
+├── requirements.txt       # Зависимости Python
+├── todo_manager.html      # Полный менеджер
+├── README.md              # Эта документация
+├── .gitignore            # Git ignore файл

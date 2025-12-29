@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Менеджер задач</title>
+    <style>
+        body { font-family: Arial; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .container { display: flex; gap: 30px; }
+        .left, .right { flex: 1; }
+        .task-list { border: 1px solid #ddd; padding: 15px; border-radius: 5px; }
+        .task-item { padding: 10px; border-bottom: 1px solid #eee; }
+        .task-item:hover { background: #f9f9f9; }
+        .task-id { color: #666; font-size: 12px; }
+        .task-title { font-weight: bold; }
+        .task-desc { color: #555; font-size: 14px; }
+        .delete-btn { background: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; float: right; }
+        .delete-btn:hover { background: #c82333; }
+        .add-form input, .add-form textarea { width: 100%; margin: 5px 0; padding: 8px; }
+        .add-form button { background: #28a745; color: white; padding: 10px; border: none; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>📝 Менеджер задач</h1>
+
+    <div class="container">
+        <div class="left">
+            <h2>➕ Добавить задачу</h2>
+            <div class="add-form">
+                <input type="text" id="newTitle" placeholder="Название задачи" required>
+                <textarea id="newDesc" placeholder="Описание"></textarea>
+                <button onclick="addTask()">Добавить</button>
+            </div>
+        </div>
+
+        <div class="right">
+            <h2>📋 Список задач</h2>
+            <button onclick="loadTasks()">🔄 Обновить</button>
+            <div id="tasks" class="task-list"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:5000';
+
+        // Загружаем задачи при загрузке страницы
+        window.onload = loadTasks;
+
+        async function loadTasks() {
+            try {
+                const response = await fetch(`${API_URL}/todos`);
+                const data = await response.json();
+
+                const tasksDiv = document.getElementById('tasks');
+                tasksDiv.innerHTML = '';
+
+                if (data.todos.length === 0) {
+                    tasksDiv.innerHTML = '<p>📭 Задач пока нет</p>';
+                    return;
+                }
+
+                data.todos.forEach(task => {
+                    const taskDiv = document.createElement('div');
+                    taskDiv.className = 'task-item';
+
+                    taskDiv.innerHTML = `
+                        <div class="task-id">ID: ${task.id}</div>
+                        <div class="task-title">${task.title}</div>
+                        <div class="task-desc">${task.description || ''}</div>
+                        <div>Статус: ${task.completed ? '✓ Выполнено' : '✗ Не выполнено'}</div>
+                        <button class="delete-btn" onclick="deleteTask(${task.id})">Удалить</button>
+                        <hr>
+                    `;
+
+                    tasksDiv.appendChild(taskDiv);
+                });
+            } catch (error) {
+                document.getElementById('tasks').innerHTML = `<p style="color:red">❌ Ошибка: ${error.message}</p>`;
+            }
+        }
+
+        async function addTask() {
+            const title = document.getElementById('newTitle').value.trim();
+            const desc = document.getElementById('newDesc').value.trim();
+
+            if (!title) {
+                alert('Введите название задачи!');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/todos`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({title, description: desc})
+                });
+
+                if (response.ok) {
+                    alert('✅ Задача добавлена!');
+                    document.getElementById('newTitle').value = '';
+                    document.getElementById('newDesc').value = '';
+                    loadTasks(); // Обновляем список
+                } else {
+                    alert('❌ Ошибка при добавлении');
+                }
+            } catch (error) {
+                alert(`❌ Ошибка сети: ${error.message}`);
+            }
+        }
+
+        async function deleteTask(id) {
+            if (!confirm(`Удалить задачу #${id}?`)) return;
+
+            try {
+                const response = await fetch(`${API_URL}/todos/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    alert('✅ Задача удалена!');
+                    loadTasks(); // Обновляем список
+                } else {
+                    alert('❌ Ошибка при удалении');
+                }
+            } catch (error) {
+                alert(`❌ Ошибка сети: ${error.message}`);
+            }
+        }
+    </script>
+</body>
+</html>
